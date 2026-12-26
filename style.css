@@ -1357,6 +1357,7 @@ footer small { color: var(--muted); }
     color: var(--muted);
     font-size: 0.7rem;
     line-height: 1.6;
+    white-space: pre-line;
 }
 
 .user-message { justify-content: flex-end; }
@@ -1392,6 +1393,7 @@ footer small { color: var(--muted); }
     padding: 12px;
     border-top: 1px solid rgba(57, 255, 136, 0.12);
     gap: 8px;
+    margin: 0;
 }
 
 .ai-input-area input {
@@ -1410,6 +1412,16 @@ footer small { color: var(--muted); }
     background: var(--green);
     color: #001b09;
     border-radius: 8px;
+}
+
+.ai-input-area button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+.ai-input-area input:disabled {
+    cursor: wait;
+    opacity: 0.75;
 }
 
 .command-output,

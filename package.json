@@ -1,0 +1,13 @@
+{
+  "name": "cybernexus",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cybersecurity learning site with an OpenAI-powered assistant",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}

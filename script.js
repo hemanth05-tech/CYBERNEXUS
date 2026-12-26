@@ -456,10 +456,29 @@ const aiChatBox = document.getElementById("aiChatBox");
 const closeAI = document.getElementById("closeAI");
 const aiInput = document.getElementById("aiInput");
 const aiMessages = document.getElementById("aiMessages");
+const aiForm = document.getElementById("aiForm");
+const aiStatus = document.getElementById("aiStatus");
+const aiConnectionStatus = document.getElementById("aiConnectionStatus");
+const aiConversation = [];
+const maxConversationMessages = 12;
+
+async function checkAIAvailability() {
+  if (!aiConnectionStatus) return;
+  try {
+    const response = await fetch("/api/health");
+    if (!response.ok) throw new Error(`Health check failed (${response.status}).`);
+    const health = await response.json();
+    aiConnectionStatus.textContent = health.configured ? "AI ASSISTANT ONLINE" : "ADD OPENAI API KEY";
+  } catch (error) {
+    console.error("Could not check the CyberNexus AI service.", error);
+    aiConnectionStatus.textContent = "START THE NODE SERVER";
+  }
+}
 
 if (aiBotButton) {
   aiBotButton.addEventListener("click", () => {
     aiChatBox.classList.toggle("active");
+    aiBotButton.setAttribute("aria-expanded", String(aiChatBox.classList.contains("active")));
     if (aiChatBox.classList.contains("active")) {
       aiInput.focus();
     }
@@ -467,40 +486,103 @@ if (aiBotButton) {
 }
 
 if (closeAI) {
-  closeAI.addEventListener("click", () => aiChatBox.classList.remove("active"));
+  closeAI.addEventListener("click", () => {
+    aiChatBox.classList.remove("active");
+    aiBotButton?.setAttribute("aria-expanded", "false");
+    aiBotButton?.focus();
+  });
 }
 
 function addMessage(text, isUser = false) {
   const msg = document.createElement("div");
   msg.className = `ai-message ${isUser ? "user-message" : "bot-message"}`;
+  if (!isUser) {
+    const icon = document.createElement("div");
+    icon.className = "message-icon";
+    icon.setAttribute("aria-hidden", "true");
+    const iconGlyph = document.createElement("i");
+    iconGlyph.className = "bi bi-shield-check";
+    icon.appendChild(iconGlyph);
+    msg.appendChild(icon);
+  }
   const bubble = document.createElement(isUser ? "div" : "span");
   bubble.textContent = text;
   msg.appendChild(bubble);
   aiMessages.appendChild(msg);
   aiMessages.scrollTop = aiMessages.scrollHeight;
+  return bubble;
 }
 
-function sendAIMessage() {
-  const value = aiInput.value.trim();
-  if (!value) return;
-  addMessage(value, true);
-  aiInput.value = "";
+async function sendAIMessage(question) {
+  addMessage(question, true);
+  const responseBubble = addMessage("Thinking...");
+  aiInput.disabled = true;
+  aiForm.querySelector('button[type="submit"]').disabled = true;
+  aiMessages.setAttribute("aria-busy", "true");
+  if (aiStatus) aiStatus.textContent = "CyberNexus is generating a reply.";
 
-  const lower = value.toLowerCase();
-  let response = "Cybersecurity is the practice of protecting systems, networks, and data from unauthorized access and attacks.";
-  if (lower.includes("wireshark")) response = "Wireshark is a packet analyzer used to inspect network traffic and diagnose communication issues or potential vulnerabilities in authorized environments.";
-  if (lower.includes("ethical hacking")) response = "Ethical hacking uses authorized and controlled testing to identify weaknesses before attackers do.";
-  if (lower.includes("cybersecurity")) response = "Cybersecurity focuses on protecting digital assets through defense, monitoring, risk management, and secure design practices.";
-  setTimeout(() => addMessage(response), 250);
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: [...aiConversation, { role: "user", content: question }] })
+    });
+    let result;
+    try {
+      result = await response.json();
+    } catch (error) {
+      throw new Error("The server returned an unreadable reply. Check that the Node server is running.");
+    }
+
+    if (!response.ok) {
+      throw new Error(result.error || `The AI service returned an error (${response.status}).`);
+    }
+    if (typeof result.answer !== "string" || !result.answer.trim()) {
+      throw new Error("The AI service returned an empty reply. Please try again.");
+    }
+
+    responseBubble.textContent = result.answer;
+    aiConversation.push(
+      { role: "user", content: question },
+      { role: "assistant", content: result.answer }
+    );
+    if (aiConversation.length > maxConversationMessages) {
+      aiConversation.splice(0, aiConversation.length - maxConversationMessages);
+    }
+    if (aiStatus) aiStatus.textContent = "CyberNexus Guide replied.";
+  } catch (error) {
+    console.error("Could not get an AI response.", error);
+    const message = error instanceof TypeError
+      ? "Could not connect to CyberNexus. Start the Node server and try again."
+      : error.message;
+    responseBubble.textContent = message;
+    if (aiStatus) aiStatus.textContent = message;
+  } finally {
+    aiInput.disabled = false;
+    aiForm.querySelector('button[type="submit"]').disabled = false;
+    aiMessages.setAttribute("aria-busy", "false");
+    aiInput.focus();
+  }
 }
 
 function askAI(text) {
-  if (aiInput) aiInput.value = text;
-  sendAIMessage();
+  if (!aiInput || !aiForm || aiInput.disabled) return;
+  aiInput.value = text;
+  aiForm.requestSubmit();
 }
 
-if (aiInput) {
-  aiInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") sendAIMessage();
+if (aiForm && aiInput) {
+  aiForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const question = aiInput.value.trim();
+    if (!question || aiInput.disabled) return;
+    aiInput.value = "";
+    sendAIMessage(question);
   });
 }
+
+document.querySelectorAll("[data-ai-prompt]").forEach((button) => {
+  button.addEventListener("click", () => askAI(button.dataset.aiPrompt));
+});
+
+checkAIAvailability();

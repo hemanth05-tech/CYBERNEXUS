@@ -30,7 +30,7 @@
     <div class="scan-line"></div>
 
     <div class="ai-bot-container">
-        <button class="ai-bot-button" id="aiBotButton" aria-label="Open CyberNexus Guide">
+        <button class="ai-bot-button" id="aiBotButton" aria-label="Open CyberNexus Guide" aria-controls="aiChatBox" aria-expanded="false">
             <div class="bot-pulse"></div>
             <i class="bi bi-robot"></i>
         </button>
@@ -41,32 +41,33 @@
                     <div class="ai-avatar"><i class="bi bi-robot"></i></div>
                     <div>
                         <strong>CyberNexus Guide</strong>
-                        <small>QUICK ANSWERS</small>
+                        <small id="aiConnectionStatus">CONNECTING TO AI...</small>
                     </div>
                 </div>
                 <button id="closeAI" aria-label="Close guide">×</button>
             </div>
 
-            <div class="ai-messages" id="aiMessages">
+            <div class="ai-messages" id="aiMessages" aria-live="polite" aria-relevant="additions">
                 <div class="ai-message bot-message">
                     <div class="message-icon"><i class="bi bi-shield-check"></i></div>
                     <div>
                         <p>Hello, Cyber Warrior! 🛡️</p>
-                        <span>I'm CyberNexus Guide. Ask me about common cybersecurity topics.</span>
+                        <span>Ask about cybersecurity or any other topic. AI replies can be wrong, so verify important information.</span>
                     </div>
                 </div>
             </div>
 
             <div class="ai-suggestions">
-                <button type="button" onclick="askAI('What is cybersecurity?')">Cybersecurity?</button>
-                <button type="button" onclick="askAI('Explain Wireshark')">Wireshark</button>
-                <button type="button" onclick="askAI('What is ethical hacking?')">Ethical Hacking</button>
+                <button type="button" data-ai-prompt="What is cybersecurity?">Cybersecurity?</button>
+                <button type="button" data-ai-prompt="Explain Wireshark">Wireshark</button>
+                <button type="button" data-ai-prompt="What is ethical hacking?">Ethical Hacking</button>
             </div>
 
-            <div class="ai-input-area">
-                <input type="text" id="aiInput" placeholder="Ask CyberNexus Guide..." aria-label="Ask CyberNexus Guide">
-                <button type="button" onclick="sendAIMessage()" aria-label="Send message"><i class="bi bi-send-fill"></i></button>
-            </div>
+            <form class="ai-input-area" id="aiForm">
+                <input type="text" id="aiInput" maxlength="2000" placeholder="Ask me anything..." aria-label="Ask CyberNexus Guide" autocomplete="off">
+                <button type="submit" aria-label="Send message"><i class="bi bi-send-fill" aria-hidden="true"></i></button>
+            </form>
+            <div id="aiStatus" class="visually-hidden" role="status" aria-live="polite"></div>
         </div>
     </div>
 
